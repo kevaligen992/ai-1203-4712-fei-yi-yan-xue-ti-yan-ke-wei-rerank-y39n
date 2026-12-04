@@ -1,0 +1,25 @@
+{
+  "policy_version": "rerank-policy-2026.12.r1",
+  "coldstart_rule_version": "coldstart-floor-v2.4",
+  "top_k": 10,
+  "mmr_lambda": 0.68,
+  "category_repeat_penalty": 0.22,
+  "max_per_category_in_top_k": 3,
+  "coldstart_open_days_threshold": 45,
+  "coldstart_impressions_threshold": 300,
+  "urgency_weight": 0.24,
+  "urgency_half_life_minutes": 180.0,
+  "urgency_scarcity_boost": 1.35,
+  "urgency_temperature": 1.0,
+  "default_total_exposure_slots": 120,
+  "allowed_craft_categories": [
+    "wood_carving",
+    "tie_dye",
+    "pottery",
+    "paper_cutting",
+    "lacquerware",
+    "bamboo_weaving",
+    "embroidery",
+    "cloisonne"
+  ]
+}

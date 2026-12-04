@@ -1,0 +1,57 @@
+{
+  "rule_version": "coldstart-floor-v2.4",
+  "rules": [
+    {
+      "rule_id": "CS-RULE-MAINLANE-02",
+      "rule_name": "主巷新入驻工坊保底位",
+      "priority": 70,
+      "match_heritage_tiers": ["national", "provincial", "municipal"],
+      "match_street_sectors": ["main_lane"],
+      "match_craft_categories": [],
+      "max_open_days": 45,
+      "max_impressions": 300,
+      "guaranteed_top_rank": 5,
+      "min_exposure_floor": 10,
+      "score_boost": 0.12
+    },
+    {
+      "rule_id": "CS-RULE-NATIONAL-01",
+      "rule_name": "国家级非遗新工坊首屏前三保底",
+      "priority": 95,
+      "match_heritage_tiers": ["national"],
+      "match_street_sectors": [],
+      "match_craft_categories": [],
+      "max_open_days": 30,
+      "max_impressions": 200,
+      "guaranteed_top_rank": 3,
+      "min_exposure_floor": 16,
+      "score_boost": 0.20
+    },
+    {
+      "rule_id": "CS-RULE-DYE-CRAFT-03",
+      "rule_name": "扎染与漆艺冷启特色扶持",
+      "priority": 80,
+      "match_heritage_tiers": ["national", "provincial"],
+      "match_street_sectors": [],
+      "match_craft_categories": ["tie_dye", "lacquerware"],
+      "max_open_days": 45,
+      "max_impressions": 260,
+      "guaranteed_top_rank": 4,
+      "min_exposure_floor": 12,
+      "score_boost": 0.16
+    },
+    {
+      "rule_id": "CS-RULE-GENERAL-04",
+      "rule_name": "新工坊通用冷启保底",
+      "priority": 40,
+      "match_heritage_tiers": ["national", "provincial", "municipal"],
+      "match_street_sectors": [],
+      "match_craft_categories": [],
+      "max_open_days": 45,
+      "max_impressions": 300,
+      "guaranteed_top_rank": 7,
+      "min_exposure_floor": 8,
+      "score_boost": 0.08
+    }
+  ]
+}

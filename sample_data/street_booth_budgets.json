@@ -1,0 +1,24 @@
+{
+  "plan_id": "WEEKEND-EXPOSURE-20261205",
+  "total_exposure_slots": 127,
+  "category_weights": {
+    "wood_carving": 1.35,
+    "tie_dye": 1.25,
+    "pottery": 1.20,
+    "paper_cutting": 1.10,
+    "lacquerware": 1.15,
+    "bamboo_weaving": 0.95,
+    "embroidery": 1.00,
+    "cloisonne": 1.15
+  },
+  "category_min_floors": {
+    "wood_carving": 10,
+    "tie_dye": 12,
+    "pottery": 10,
+    "paper_cutting": 10,
+    "lacquerware": 8,
+    "bamboo_weaving": 6,
+    "embroidery": 6,
+    "cloisonne": 8
+  }
+}
