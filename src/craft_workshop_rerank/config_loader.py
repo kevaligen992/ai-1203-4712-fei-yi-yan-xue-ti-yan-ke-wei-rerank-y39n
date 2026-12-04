@@ -7,9 +7,38 @@ from pathlib import Path
 from typing import Any
 
 from .artisan_debias_scorer import PropensityCalibrationParams
+from .calibration_release_gate import CalibrationReleaseGateService
 from .coldstart_floor_ctl import ColdStartFloorRule
 from .countdown_urgency import UrgencyModelConfig
 from .craft_mmr_reranker import MmrConfig
+
+
+@dataclass(frozen=True)
+class CalibrationGateConfig:
+    gate_version: str
+    min_zone_acceptance_samples: int
+    min_ece_improvement: float
+    ece_num_bins: int
+    board_registry: dict[str, tuple[str, ...]]
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, Any]) -> "CalibrationGateConfig":
+        raw_boards = payload.get("boards", {})
+        if not isinstance(raw_boards, dict) or not raw_boards:
+            raise ValueError("calibration gate config requires a non-empty 'boards' object")
+        registry: dict[str, tuple[str, ...]] = {}
+        for board_id, board_payload in raw_boards.items():
+            zones = board_payload.get("zones") if isinstance(board_payload, dict) else None
+            if not isinstance(zones, list) or not zones:
+                raise ValueError(f"board {board_id!r} requires a non-empty zones list")
+            registry[str(board_id)] = tuple(str(zone) for zone in zones)
+        return cls(
+            gate_version=str(payload.get("gate_version") or "calibration-gate-default"),
+            min_zone_acceptance_samples=int(payload.get("min_zone_acceptance_samples", 8)),
+            min_ece_improvement=float(payload.get("min_ece_improvement", 0.02)),
+            ece_num_bins=int(payload.get("ece_num_bins", 5)),
+            board_registry=registry,
+        )
 
 
 @dataclass(frozen=True)
@@ -25,6 +54,7 @@ class RuntimeConfigBundle:
     coldstart_impressions_threshold: int
     default_total_exposure_slots: int
     default_coldstart_rules: tuple[ColdStartFloorRule, ...]
+    calibration_gate: CalibrationGateConfig | None = None
 
     def to_summary_dict(self) -> dict[str, Any]:
         return {
@@ -135,6 +165,12 @@ def load_runtime_config(
     policy_version = str(policy_data["policy_version"])
     coldstart_rule_version = str(policy_data["coldstart_rule_version"])
     allowed_categories = tuple(str(cat) for cat in policy_data.get("allowed_craft_categories", []))
+    gate_config_path = base_dir / "calibration_gate.json"
+    gate_config = (
+        CalibrationGateConfig.from_dict(_load_json_object(gate_config_path))
+        if gate_config_path.is_file()
+        else None
+    )
     if rules_file is not None:
         loaded_version, loaded_rules = load_coldstart_rules_file(Path(rules_file))
         coldstart_rule_version = loaded_version
@@ -152,4 +188,25 @@ def load_runtime_config(
         coldstart_impressions_threshold=int(policy_data.get("coldstart_impressions_threshold", 300)),
         default_total_exposure_slots=int(policy_data.get("default_total_exposure_slots", 120)),
         default_coldstart_rules=loaded_rules,
+        calibration_gate=gate_config,
+    )
+
+
+def build_calibration_gate(
+    config: RuntimeConfigBundle,
+    state_path: str | Path,
+) -> CalibrationReleaseGateService:
+    """依据运行配置构造校准发布闸；缺少闸配置时回退为只含当前激活版本的空注册表。"""
+    if config.calibration_gate is None:
+        raise FileNotFoundError(
+            "calibration_gate.json missing in config directory; cannot build release gate"
+        )
+    gate_config = config.calibration_gate
+    return CalibrationReleaseGateService(
+        state_path=state_path,
+        board_registry=gate_config.board_registry,
+        baseline_params=config.propensity_params,
+        min_zone_samples=gate_config.min_zone_acceptance_samples,
+        min_ece_improvement=gate_config.min_ece_improvement,
+        ece_num_bins=gate_config.ece_num_bins,
     )

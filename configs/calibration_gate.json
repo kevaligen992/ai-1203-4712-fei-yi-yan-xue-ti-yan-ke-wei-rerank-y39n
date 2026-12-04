@@ -1,0 +1,16 @@
+{
+  "gate_version": "calibration-gate-v1.0",
+  "min_zone_acceptance_samples": 8,
+  "min_ece_improvement": 0.02,
+  "ece_num_bins": 5,
+  "boards": {
+    "board_qinghe_weekend": {
+      "board_name": "清河非遗巷周末榜",
+      "zones": ["main_lane", "water_alley", "east_arcade", "kiln_court"]
+    },
+    "board_qinghe_offpeak": {
+      "board_name": "清河非遗巷错峰冷门榜",
+      "zones": ["east_arcade", "kiln_court"]
+    }
+  }
+}

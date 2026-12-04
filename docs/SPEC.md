@@ -2,7 +2,7 @@
 
 ## 1. 系统边界与模块依赖 DAG
 
-本工程完全基于 Python 3.11 标准库构建，由 7 个物理隔离的业务子包和 1 个顶层编排层组成，跨子包导入仅通过公开契约（`contracts.py`）与门面（`__init__.py`）衔接，依赖图为严格单向无环图（DAG）：
+本工程完全基于 Python 3.11 标准库构建，由 8 个物理隔离的业务子包和 1 个顶层编排层组成，跨子包导入仅通过公开契约（`contracts.py`）与门面（`__init__.py`）衔接，依赖图为严格单向无环图（DAG）：
 
 - `session_slot_loader`（无子包依赖）
 - `artisan_debias_scorer` -> `session_slot_loader.contracts`
@@ -10,7 +10,8 @@
 - `countdown_urgency` -> `session_slot_loader.contracts`
 - `craft_mmr_reranker` -> 独立候选契约（由顶层 `pipeline.py` 汇聚上游输出）
 - `exposure_budget_book` -> `craft_mmr_reranker.contracts`
-- `workshop_rank_audit` -> `craft_mmr_reranker.contracts`, `exposure_budget_book.contracts`
+- `workshop_rank_audit` -> `craft_mmr_reranker.contracts`, `exposure_budget_book.contracts`, `calibration_release_gate.contracts`
+- `calibration_release_gate` -> `artisan_debias_scorer`（复用温度拟合与 ECE 原语）, `workshop_rank_audit.service`（仅复用原子 JSON 落盘工具）
 
 ## 2. 核心数学定义与数值容限
 
@@ -67,7 +68,15 @@ $$\mathrm{LSE}(u) = u_{\max} + \ln\sum_{i} \exp(u_i - u_{\max}),\quad w_i = \exp
 
 - 数据库连接强制执行 `PRAGMA journal_mode=WAL;` 与 `PRAGMA synchronous=NORMAL;`；
 - 审计记录绑定 `policy_version`、`policy_hash`、`coldstart_rule_version`、`propensity_param_version`、`input_digest`、`output_digest`；
-- JSON 快照采用同目录临时文件写入、`fsync` 后 `os.replace` 原子替换；`verify_replay` 重算快照规范化 SHA-256 摘要并与台账比对。
+- JSON 快照采用同目录临时文件写入、`fsync` 后 `os.replace` 原子替换；`verify_replay` 重算快照规范化 SHA-256 摘要并与台账比对；
+- 旧版台账缺少钉版列时按 `_MIGRATION_COLUMNS` 自动 `ALTER TABLE` 补列后再建钉版索引，历史记录默认空钉版字段仍可读。
+
+### 2.8 点击率校准发布闸（M8 / TRAP-60 ~ TRAP-63）
+
+- **工坊级样本隔离（TRAP-60）**：每条 `ClickSample` 标注 `cohort ∈ {fit, acceptance}`，接入时强制两群 `workshop_id` 集合不相交，相交即抛 `FIT_ACCEPTANCE_LEAKAGE`；候选温度 `T*` 仅在拟合群样本上由 `fit_temperature_scaling` 拟合，并记录拟合样本规范化摘要 `fit_sample_digest`。
+- **验收结论绑定样本摘要（TRAP-61）**：验收结论保存当时有效（未撤回）验收样本的 `acceptance_sample_digest`；任何撤回、补录使当前摘要漂移，`_is_verdict_fresh` 立即判失效，`publish_candidate` 对失效榜返回 `ACCEPTANCE_VERDICT_STALE` 并整榜维持基线版本，禁止失效结论放行新版。服务以 `RLock` 串行化写入，状态通过原子 JSON 落盘。
+- **出榜钉版一致性（TRAP-62）**：`pin_board_version(board_id, pin_key)` 对同一 `(board_id, pin_key)` 幂等返回同一 `BoardVersionPin`（含 `effective_version` 与 `fitted_temperature`）；pipeline 以 `run_id` 作为 `pin_key`，名次打分（`ArtisanDebiasScorerService`）、展位预算与审计台账（`calibration_pin_digest`）共用钉版，三者 `propensity_param_version` 严格一致。
+- **按榜逐片区覆盖裁决（TRAP-63）**：每张榜注册其片区集合；验收按片区统计样本量与 ECE 改进，`样本数 < min_zone_acceptance_samples` 记 `ACCEPTANCE_INSUFFICIENT_SAMPLES`，`原始 ECE - 校准 ECE < min_ece_improvement` 记 `ACCEPTANCE_ECE_NOT_IMPROVED`。任一片区不达标，整张榜回退基线版本（不允许同榜冷热片区混用两版校准）；发布回执 `ReleaseDecision.board_decisions` 逐榜写明实际生效版本与原因码。
 
 ## 3. 退化与异常原因码表
 
@@ -82,3 +91,9 @@ $$\mathrm{LSE}(u) = u_{\max} + \ln\sum_{i} \exp(u_i - u_{\max}),\quad w_i = \exp
 | `EMPTY_CANDIDATES` | M2 / M4 / M5 | 无可参与打分或重排的有效候选 |
 | `NO_POSITIVE_RELEVANCE` | M5 | 有效候选全为负例，拒绝输出虚高指标 |
 | `REPLAY_VERIFIED` / `DIGEST_MISMATCH` | M7 | 审计快照复放摘要校验通过或检测到篡改 |
+| `FIT_ACCEPTANCE_LEAKAGE` | M8 | 同一工坊样本同时进入拟合群与验收群，拒绝接入/拟合/验收 |
+| `ACCEPTANCE_VERDICT_STALE` | M8 | 验收结论绑定的样本摘要已漂移（撤回/补录），结论失效不得放行 |
+| `ACCEPTANCE_INSUFFICIENT_SAMPLES` | M8 | 片区验收样本数低于 `min_zone_acceptance_samples`，整榜回退基线 |
+| `ACCEPTANCE_ECE_NOT_IMPROVED` | M8 | 片区校准后 ECE 改进低于 `min_ece_improvement`，整榜驳回新版 |
+| `NO_ACCEPTANCE_VERDICT` | M8 | 候选未经任何验收即请求发布 |
+| `CANDIDATE_NOT_RELEASED` | M8 | 候选未取得该榜发布资格，覆盖裁决维持基线版本 |

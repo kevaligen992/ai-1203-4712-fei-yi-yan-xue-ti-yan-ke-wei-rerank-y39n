@@ -3,8 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Sequence
+import uuid
 
 from .artisan_debias_scorer import ArtisanDebiasScorerService, DebiasScoringReport
+from .calibration_release_gate import BoardVersionPin, CalibrationReleaseGateService
 from .coldstart_floor_ctl import (
     ColdStartDecisionReport,
     ColdStartFloorControlService,
@@ -32,6 +34,7 @@ class PipelineExecutionOutput:
     rerank_result: MmrRerankResult
     budget_report: ExposureBudgetBookReport
     audit_entry: RankAuditEntry
+    calibration_pin: BoardVersionPin | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -41,6 +44,11 @@ class PipelineExecutionOutput:
             "policy_hash": self.audit_entry.policy_hash,
             "coldstart_rule_version": self.audit_entry.coldstart_rule_version,
             "propensity_param_version": self.audit_entry.propensity_param_version,
+            "board_id": self.audit_entry.board_id,
+            "calibration_pin": self.calibration_pin.to_dict() if self.calibration_pin else None,
+            "effective_calibration_version": (
+                self.calibration_pin.effective_version if self.calibration_pin else None
+            ),
             "load_summary": {
                 "status_code": self.load_report.status_code,
                 "total_received": self.load_report.total_received,
@@ -52,6 +60,7 @@ class PipelineExecutionOutput:
             },
             "debias_summary": {
                 "status_code": self.debias_report.status_code,
+                "propensity_param_version": self.debias_report.propensity_param_version,
                 "ood_rejected_slot_ids": list(self.debias_report.ood_rejected_slot_ids),
                 "diagnostics": self.debias_report.diagnostics.to_dict(),
             },
@@ -73,6 +82,7 @@ class CraftWorkshopRerankPipeline:
         config: RuntimeConfigBundle,
         db_path: str | Path,
         snapshot_dir: str | Path,
+        calibration_gate: CalibrationReleaseGateService | None = None,
     ) -> None:
         self._config = config
         self._loader = SessionSlotLoaderService(
@@ -90,6 +100,11 @@ class CraftWorkshopRerankPipeline:
         self._mmr_reranker = CraftMmrRerankerService(config.mmr_config)
         self._budget_book = ExposureBudgetBookService(config.default_total_exposure_slots)
         self._audit_service = WorkshopRankAuditService(db_path=db_path, snapshot_dir=snapshot_dir)
+        self._calibration_gate = calibration_gate
+
+    @property
+    def calibration_gate(self) -> CalibrationReleaseGateService | None:
+        return self._calibration_gate
 
     @property
     def config(self) -> RuntimeConfigBundle:
@@ -131,10 +146,29 @@ class CraftWorkshopRerankPipeline:
         top_k: int | None = None,
         total_exposure_budget: int | None = None,
         run_id: str | None = None,
+        board_id: str | None = None,
     ) -> PipelineExecutionOutput:
         load_report = self._loader.load_slots(slot_payload)
         valid_slots = load_report.valid_slots
-        debias_report = self._debias_scorer.score_slots(valid_slots)
+        # 出榜钉版（TRAP-62）：同一次出榜（同一 run_id 作为 pin_key）的名次、
+        # 展位与审计记录必须共用同一版校准；未接入发布闸时沿用配置基线版本。
+        calibration_pin: BoardVersionPin | None = None
+        if board_id is not None:
+            if self._calibration_gate is None:
+                raise ValueError(
+                    "board_id supplied but pipeline has no calibration release gate configured"
+                )
+            pin_key = run_id or f"PIN-{uuid.uuid4().hex[:12]}"
+            calibration_pin = self._calibration_gate.pin_board_version(
+                board_id=board_id,
+                pin_key=pin_key,
+            )
+            active_scorer = self._calibration_gate.build_scorer_for_pin(calibration_pin)
+            effective_propensity_version = calibration_pin.effective_version
+        else:
+            active_scorer = self._debias_scorer
+            effective_propensity_version = self._config.propensity_params.propensity_param_version
+        debias_report = active_scorer.score_slots(valid_slots)
         active_coldstart_ctl = self._coldstart_ctl
         if custom_rules is not None:
             active_coldstart_ctl = ColdStartFloorControlService(
@@ -192,7 +226,7 @@ class CraftWorkshopRerankPipeline:
             policy_version=self._config.policy_version,
             policy_hash=self._config.policy_hash,
             coldstart_rule_version=active_coldstart_ctl.rule_version,
-            propensity_param_version=self._config.propensity_params.propensity_param_version,
+            propensity_param_version=effective_propensity_version,
             input_payload=slot_payload,
             valid_slot_count=len(valid_slots),
             quarantined_count=len(load_report.quarantined_records),
@@ -200,6 +234,7 @@ class CraftWorkshopRerankPipeline:
             rerank_result=rerank_result,
             budget_report=budget_report,
             run_id=run_id,
+            calibration_pin=calibration_pin,
         )
         return PipelineExecutionOutput(
             load_report=load_report,
@@ -209,4 +244,5 @@ class CraftWorkshopRerankPipeline:
             rerank_result=rerank_result,
             budget_report=budget_report,
             audit_entry=audit_entry,
+            calibration_pin=calibration_pin,
         )

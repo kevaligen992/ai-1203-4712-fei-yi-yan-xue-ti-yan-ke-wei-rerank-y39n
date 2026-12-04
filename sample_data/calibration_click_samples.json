@@ -1,0 +1,856 @@
+{
+  "dataset_version": "calibration-click-samples-v1",
+  "description": "Deterministic fit/acceptance split for calibration release gate demos.",
+  "samples": [
+    {
+      "sample_id": "FIT-WK-ML-H00",
+      "workshop_id": "WS-FIT-01",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-ML-H01",
+      "workshop_id": "WS-FIT-01",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-ML-H02",
+      "workshop_id": "WS-FIT-01",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-ML-H03",
+      "workshop_id": "WS-FIT-01",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-ML-L00",
+      "workshop_id": "WS-FIT-01",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-ML-L01",
+      "workshop_id": "WS-FIT-01",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-ML-L02",
+      "workshop_id": "WS-FIT-01",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-ML-L03",
+      "workshop_id": "WS-FIT-01",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-WA-H00",
+      "workshop_id": "WS-FIT-02",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-WA-H01",
+      "workshop_id": "WS-FIT-02",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-WA-H02",
+      "workshop_id": "WS-FIT-02",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-WA-H03",
+      "workshop_id": "WS-FIT-02",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-WA-L00",
+      "workshop_id": "WS-FIT-02",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-WA-L01",
+      "workshop_id": "WS-FIT-02",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-WA-L02",
+      "workshop_id": "WS-FIT-02",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-WK-WA-L03",
+      "workshop_id": "WS-FIT-02",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-EA-H00",
+      "workshop_id": "WS-FIT-03",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "east_arcade",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-EA-H01",
+      "workshop_id": "WS-FIT-03",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "east_arcade",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-EA-H02",
+      "workshop_id": "WS-FIT-03",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "east_arcade",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-EA-H03",
+      "workshop_id": "WS-FIT-03",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "east_arcade",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-EA-L00",
+      "workshop_id": "WS-FIT-03",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "east_arcade",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-EA-L01",
+      "workshop_id": "WS-FIT-03",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "east_arcade",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-EA-L02",
+      "workshop_id": "WS-FIT-03",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "east_arcade",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-EA-L03",
+      "workshop_id": "WS-FIT-03",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "east_arcade",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-KC-H00",
+      "workshop_id": "WS-FIT-04",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "kiln_court",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-KC-H01",
+      "workshop_id": "WS-FIT-04",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "kiln_court",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-KC-H02",
+      "workshop_id": "WS-FIT-04",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "kiln_court",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-KC-H03",
+      "workshop_id": "WS-FIT-04",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "kiln_court",
+      "cohort": "fit",
+      "logit": 3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-KC-L00",
+      "workshop_id": "WS-FIT-04",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "kiln_court",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-KC-L01",
+      "workshop_id": "WS-FIT-04",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "kiln_court",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-KC-L02",
+      "workshop_id": "WS-FIT-04",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "kiln_court",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "FIT-OP-KC-L03",
+      "workshop_id": "WS-FIT-04",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "kiln_court",
+      "cohort": "fit",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-ML-H00",
+      "workshop_id": "WS-ACC-WK-ML",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-ML-H01",
+      "workshop_id": "WS-ACC-WK-ML",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-ML-H02",
+      "workshop_id": "WS-ACC-WK-ML",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-ML-H03",
+      "workshop_id": "WS-ACC-WK-ML",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-ML-H04",
+      "workshop_id": "WS-ACC-WK-ML",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-ML-H05",
+      "workshop_id": "WS-ACC-WK-ML",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-ML-L00",
+      "workshop_id": "WS-ACC-WK-ML",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-ML-L01",
+      "workshop_id": "WS-ACC-WK-ML",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-ML-L02",
+      "workshop_id": "WS-ACC-WK-ML",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-ML-L03",
+      "workshop_id": "WS-ACC-WK-ML",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-ML-L04",
+      "workshop_id": "WS-ACC-WK-ML",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-ML-L05",
+      "workshop_id": "WS-ACC-WK-ML",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "main_lane",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-WA-H00",
+      "workshop_id": "WS-ACC-WK-WA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-WA-H01",
+      "workshop_id": "WS-ACC-WK-WA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-WA-H02",
+      "workshop_id": "WS-ACC-WK-WA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-WA-H03",
+      "workshop_id": "WS-ACC-WK-WA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-WA-H04",
+      "workshop_id": "WS-ACC-WK-WA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-WA-H05",
+      "workshop_id": "WS-ACC-WK-WA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-WA-L00",
+      "workshop_id": "WS-ACC-WK-WA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-WA-L01",
+      "workshop_id": "WS-ACC-WK-WA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-WA-L02",
+      "workshop_id": "WS-ACC-WK-WA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-WA-L03",
+      "workshop_id": "WS-ACC-WK-WA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-WA-L04",
+      "workshop_id": "WS-ACC-WK-WA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-WA-L05",
+      "workshop_id": "WS-ACC-WK-WA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "water_alley",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-EA-H00",
+      "workshop_id": "WS-ACC-WK-EA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-EA-H01",
+      "workshop_id": "WS-ACC-WK-EA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-EA-H02",
+      "workshop_id": "WS-ACC-WK-EA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-EA-H03",
+      "workshop_id": "WS-ACC-WK-EA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-EA-H04",
+      "workshop_id": "WS-ACC-WK-EA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-EA-H05",
+      "workshop_id": "WS-ACC-WK-EA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-EA-L00",
+      "workshop_id": "WS-ACC-WK-EA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-EA-L01",
+      "workshop_id": "WS-ACC-WK-EA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-EA-L02",
+      "workshop_id": "WS-ACC-WK-EA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-EA-L03",
+      "workshop_id": "WS-ACC-WK-EA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-EA-L04",
+      "workshop_id": "WS-ACC-WK-EA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-EA-L05",
+      "workshop_id": "WS-ACC-WK-EA",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-KC-H00",
+      "workshop_id": "WS-ACC-WK-KC",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "kiln_court",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-KC-H01",
+      "workshop_id": "WS-ACC-WK-KC",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "kiln_court",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-KC-H02",
+      "workshop_id": "WS-ACC-WK-KC",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "kiln_court",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-KC-H03",
+      "workshop_id": "WS-ACC-WK-KC",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "kiln_court",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-KC-H04",
+      "workshop_id": "WS-ACC-WK-KC",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "kiln_court",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-KC-H05",
+      "workshop_id": "WS-ACC-WK-KC",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "kiln_court",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-KC-L00",
+      "workshop_id": "WS-ACC-WK-KC",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "kiln_court",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-KC-L01",
+      "workshop_id": "WS-ACC-WK-KC",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "kiln_court",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-KC-L02",
+      "workshop_id": "WS-ACC-WK-KC",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "kiln_court",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-KC-L03",
+      "workshop_id": "WS-ACC-WK-KC",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "kiln_court",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-KC-L04",
+      "workshop_id": "WS-ACC-WK-KC",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "kiln_court",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-WK-KC-L05",
+      "workshop_id": "WS-ACC-WK-KC",
+      "board_id": "board_qinghe_weekend",
+      "zone_id": "kiln_court",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-OP-EA-H00",
+      "workshop_id": "WS-ACC-OP-EA",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-OP-EA-L00",
+      "workshop_id": "WS-ACC-OP-EA",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-OP-EA-L01",
+      "workshop_id": "WS-ACC-OP-EA",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "east_arcade",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-OP-KC-H00",
+      "workshop_id": "WS-ACC-OP-KC",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "kiln_court",
+      "cohort": "acceptance",
+      "logit": 3.0,
+      "label": 1,
+      "withdrawn": false
+    },
+    {
+      "sample_id": "ACC-OP-KC-L00",
+      "workshop_id": "WS-ACC-OP-KC",
+      "board_id": "board_qinghe_offpeak",
+      "zone_id": "kiln_court",
+      "cohort": "acceptance",
+      "logit": -3.0,
+      "label": 0,
+      "withdrawn": false
+    }
+  ]
+}

@@ -7,8 +7,13 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from .calibration_release_gate import (
+    CalibrationReleaseGateError,
+    CalibrationReleaseGateService,
+    ClickSample,
+)
 from .coldstart_floor_ctl import ColdStartFloorControlService, ColdStartFloorRule
-from .config_loader import load_runtime_config
+from .config_loader import build_calibration_gate, load_runtime_config
 from .craft_mmr_reranker import MmrCandidateInput, MmrRerankBatchRequest
 from .exposure_budget_book import BudgetConservationError
 from .pipeline import CraftWorkshopRerankPipeline
@@ -25,6 +30,13 @@ ROUTE_CATALOG = (
     {"method": "POST", "path": "/api/pipeline/rerank", "module": "pipeline", "summary": "Execute full end-to-end workshop reranking and persist audit"},
     {"method": "GET", "path": "/api/audit/runs", "module": "workshop_rank_audit", "summary": "List audited rerank runs from SQLite WAL"},
     {"method": "GET", "path": "/api/audit/replay", "module": "workshop_rank_audit", "summary": "Verify deterministic replay digest for a run_id"},
+    {"method": "POST", "path": "/api/calibration/samples/ingest", "module": "calibration_release_gate", "summary": "Ingest fit/acceptance click samples with workshop-level cohort isolation"},
+    {"method": "POST", "path": "/api/calibration/samples/withdraw", "module": "calibration_release_gate", "summary": "Withdraw click samples and invalidate bound acceptance verdicts"},
+    {"method": "POST", "path": "/api/calibration/candidate/fit", "module": "calibration_release_gate", "summary": "Fit a new calibration temperature on fit-cohort workshops only"},
+    {"method": "POST", "path": "/api/calibration/acceptance/evaluate", "module": "calibration_release_gate", "summary": "Evaluate per-zone acceptance on isolated acceptance workshops"},
+    {"method": "POST", "path": "/api/calibration/publish", "module": "calibration_release_gate", "summary": "Publish candidate per board; stale verdicts cannot release the new version"},
+    {"method": "GET", "path": "/api/calibration/coverage", "module": "calibration_release_gate", "summary": "Resolve the effective calibration version for a board with zone-level reasons"},
+    {"method": "GET", "path": "/api/calibration/state", "module": "calibration_release_gate", "summary": "Inspect the full release gate state"},
 )
 
 
@@ -35,8 +47,10 @@ class CraftWorkshopHttpServer(ThreadingHTTPServer):
         self,
         server_address: tuple[str, int],
         pipeline: CraftWorkshopRerankPipeline,
+        calibration_gate: CalibrationReleaseGateService | None = None,
     ) -> None:
         self.pipeline = pipeline
+        self.calibration_gate = calibration_gate
         super().__init__(server_address, CraftWorkshopRequestHandler)
 
 
@@ -71,6 +85,17 @@ class CraftWorkshopRequestHandler(BaseHTTPRequestHandler):
         query_map = parse_qs(parsed_url.query)
         pipeline = self.server.pipeline
         if route_path == "/healthz":
+            gate_state = None
+            if self.server.calibration_gate is not None:
+                state = self.server.calibration_gate.state
+                gate_state = {
+                    "gate_active": True,
+                    "active_version": state.active_version,
+                    "active_candidate_version": state.active_candidate_version,
+                    "released_board_ids": list(state.released_board_ids),
+                }
+            else:
+                gate_state = {"gate_active": False}
             self._send_json(
                 HTTPStatus.OK,
                 {
@@ -78,6 +103,7 @@ class CraftWorkshopRequestHandler(BaseHTTPRequestHandler):
                     "service": "craft_workshop_rerank",
                     "journal_mode": pipeline.audit_service.journal_mode,
                     "config": pipeline.config.to_summary_dict(),
+                    "calibration_gate": gate_state,
                 },
             )
             return
@@ -104,6 +130,29 @@ class CraftWorkshopRequestHandler(BaseHTTPRequestHandler):
             verification = pipeline.audit_service.verify_replay(run_id)
             code = HTTPStatus.OK if verification.status_code == "REPLAY_VERIFIED" else HTTPStatus.NOT_FOUND
             self._send_json(code, verification.to_dict())
+            return
+        if route_path == "/api/calibration/coverage":
+            gate = self.server.calibration_gate
+            if gate is None:
+                self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "calibration release gate is not configured"})
+                return
+            board_id = query_map.get("board_id", [""])[0].strip()
+            candidate_version = query_map.get("candidate_version", [None])[0]
+            if not board_id:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "board_id query parameter is required"})
+                return
+            target_candidate = candidate_version or (
+                gate.state.active_candidate_version or gate.state.active_version
+            )
+            decision = gate.resolve_coverage(target_candidate, board_id)
+            self._send_json(HTTPStatus.OK, decision.to_dict())
+            return
+        if route_path == "/api/calibration/state":
+            gate = self.server.calibration_gate
+            if gate is None:
+                self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "calibration release gate is not configured"})
+                return
+            self._send_json(HTTPStatus.OK, gate.snapshot_state())
             return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": f"route not found: {route_path}"})
 
@@ -193,11 +242,62 @@ class CraftWorkshopRequestHandler(BaseHTTPRequestHandler):
                         int(body["total_exposure_slots"]) if "total_exposure_slots" in body else None
                     ),
                     run_id=body.get("run_id"),
+                    board_id=body.get("board_id"),
                 )
                 self._send_json(HTTPStatus.OK, output.to_dict())
                 return
-        except (ValueError, KeyError, BudgetConservationError) as exc:
+            if route_path.startswith("/api/calibration/"):
+                self._handle_calibration_route(route_path, body)
+                return
+        except (ValueError, KeyError, BudgetConservationError, CalibrationReleaseGateError) as exc:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            return
+        self._send_json(HTTPStatus.NOT_FOUND, {"error": f"route not found: {route_path}"})
+
+    def _handle_calibration_route(self, route_path: str, body: dict[str, Any]) -> None:
+        gate = self.server.calibration_gate
+        if gate is None:
+            self._send_json(
+                HTTPStatus.SERVICE_UNAVAILABLE,
+                {"error": "calibration release gate is not configured"},
+            )
+            return
+        if route_path == "/api/calibration/samples/ingest":
+            raw_samples = body.get("samples")
+            if not isinstance(raw_samples, list):
+                raise CalibrationReleaseGateError("samples must be a list")
+            report = gate.ingest_samples([ClickSample.from_dict(item) for item in raw_samples])
+            self._send_json(HTTPStatus.OK, report)
+            return
+        if route_path == "/api/calibration/samples/withdraw":
+            raw_ids = body.get("sample_ids")
+            if not isinstance(raw_ids, list):
+                raise CalibrationReleaseGateError("sample_ids must be a list")
+            report = gate.withdraw_samples([str(item) for item in raw_ids])
+            self._send_json(HTTPStatus.OK, report)
+            return
+        if route_path == "/api/calibration/candidate/fit":
+            candidate = gate.fit_candidate(
+                candidate_version=str(body["candidate_version"]),
+                board_ids=[str(item) for item in body.get("board_ids", [])],
+            )
+            self._send_json(HTTPStatus.OK, candidate.to_dict())
+            return
+        if route_path == "/api/calibration/acceptance/evaluate":
+            verdict = gate.evaluate_acceptance(
+                candidate_version=str(body["candidate_version"]),
+                board_id=str(body["board_id"]),
+            )
+            self._send_json(HTTPStatus.OK, verdict.to_dict())
+            return
+        if route_path == "/api/calibration/publish":
+            board_ids = body.get("board_ids")
+            decision = gate.publish_candidate(
+                candidate_version=str(body["candidate_version"]),
+                board_ids=[str(item) for item in board_ids] if isinstance(board_ids, list) else None,
+            )
+            status = HTTPStatus.OK if decision.status_code != "RELEASE_BLOCKED" else HTTPStatus.CONFLICT
+            self._send_json(status, decision.to_dict())
             return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": f"route not found: {route_path}"})
 
@@ -240,9 +340,18 @@ def build_http_server(
 ) -> CraftWorkshopHttpServer:
     runtime_config = load_runtime_config(config_dir=config_dir, rules_file=rules_file)
     data_root = Path(data_dir)
+    calibration_gate = (
+        build_calibration_gate(
+            config=runtime_config,
+            state_path=data_root / "calibration_release_gate.json",
+        )
+        if runtime_config.calibration_gate is not None
+        else None
+    )
     pipeline = CraftWorkshopRerankPipeline(
         config=runtime_config,
         db_path=data_root / "workshop_rank_audit.sqlite3",
         snapshot_dir=data_root / "snapshots",
+        calibration_gate=calibration_gate,
     )
-    return CraftWorkshopHttpServer((host, port), pipeline)
+    return CraftWorkshopHttpServer((host, port), pipeline, calibration_gate=calibration_gate)

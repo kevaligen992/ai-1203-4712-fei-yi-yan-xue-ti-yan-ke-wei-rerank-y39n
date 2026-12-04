@@ -3,12 +3,13 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import hashlib
 import json
-import os
 from pathlib import Path
 import sqlite3
 from typing import Any
 import uuid
 
+from craft_workshop_rerank.calibration_release_gate import atomic_write_json
+from craft_workshop_rerank.calibration_release_gate.contracts import BoardVersionPin
 from craft_workshop_rerank.craft_mmr_reranker.contracts import MmrRerankResult
 from craft_workshop_rerank.exposure_budget_book.contracts import ExposureBudgetBookReport
 
@@ -33,33 +34,34 @@ CREATE TABLE IF NOT EXISTS workshop_rank_runs (
     total_exposure_budget INTEGER NOT NULL,
     conservation_verified INTEGER NOT NULL,
     snapshot_path TEXT NOT NULL,
-    result_json TEXT NOT NULL
+    result_json TEXT NOT NULL,
+    board_id TEXT NOT NULL DEFAULT '',
+    calibration_pin_digest TEXT NOT NULL DEFAULT '',
+    calibration_candidate_version TEXT NOT NULL DEFAULT '',
+    calibration_baseline_version TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_runs_versions
     ON workshop_rank_runs (coldstart_rule_version, propensity_param_version, created_at);
 """
 
+# 钉版列索引单独创建，确保旧库先 ALTER 补列再建索引。
+PIN_INDEX_SQL = """
+CREATE INDEX IF NOT EXISTS idx_runs_board_pin
+    ON workshop_rank_runs (board_id, calibration_pin_digest);
+"""
+
+# 旧版数据库（无钉版列）自动补列，保证历史台账可读。
+_MIGRATION_COLUMNS = (
+    ("board_id", "TEXT NOT NULL DEFAULT ''"),
+    ("calibration_pin_digest", "TEXT NOT NULL DEFAULT ''"),
+    ("calibration_candidate_version", "TEXT NOT NULL DEFAULT ''"),
+    ("calibration_baseline_version", "TEXT NOT NULL DEFAULT ''"),
+)
+
 
 def compute_canonical_digest(payload: Any) -> str:
     canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-
-
-def atomic_write_json(target_path: Path, payload: dict[str, Any]) -> Path:
-    target_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_name = f".{target_path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp"
-    tmp_path = target_path.parent / tmp_name
-    serialized = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
-    try:
-        with tmp_path.open("w", encoding="utf-8") as handle:
-            handle.write(serialized)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp_path, target_path)
-    finally:
-        if tmp_path.exists():
-            tmp_path.unlink()
-    return target_path
 
 
 class WorkshopRankAuditService:
@@ -94,6 +96,16 @@ class WorkshopRankAuditService:
         with self._connect() as conn:
             mode_row = conn.execute("PRAGMA journal_mode=WAL;").fetchone()
             conn.executescript(SCHEMA_SQL)
+            existing_columns = {
+                str(row["name"])
+                for row in conn.execute("PRAGMA table_info(workshop_rank_runs);").fetchall()
+            }
+            for column_name, column_ddl in _MIGRATION_COLUMNS:
+                if column_name not in existing_columns:
+                    conn.execute(
+                        f"ALTER TABLE workshop_rank_runs ADD COLUMN {column_name} {column_ddl}"
+                    )
+            conn.executescript(PIN_INDEX_SQL)
             conn.commit()
             return str(mode_row[0]).lower() if mode_row else "wal"
 
@@ -111,15 +123,22 @@ class WorkshopRankAuditService:
         rerank_result: MmrRerankResult,
         budget_report: ExposureBudgetBookReport,
         run_id: str | None = None,
+        calibration_pin: BoardVersionPin | None = None,
     ) -> RankAuditEntry:
         effective_run_id = run_id or f"RUN-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:8]}"
         created_at = datetime.now(timezone.utc).isoformat()
         input_digest = compute_canonical_digest(input_payload)
+        board_id = calibration_pin.board_id if calibration_pin is not None else ""
+        pin_digest = calibration_pin.pin_digest if calibration_pin is not None else ""
+        candidate_version = calibration_pin.candidate_version if calibration_pin is not None else ""
+        baseline_version = calibration_pin.baseline_version if calibration_pin is not None else ""
         canonical_output = {
             "policy_version": policy_version,
             "policy_hash": policy_hash,
             "coldstart_rule_version": coldstart_rule_version,
             "propensity_param_version": propensity_param_version,
+            "board_id": board_id,
+            "calibration_pin": calibration_pin.to_dict() if calibration_pin is not None else None,
             "rerank_result": rerank_result.to_dict(),
             "budget_report": budget_report.to_dict(),
         }
@@ -144,8 +163,10 @@ class WorkshopRankAuditService:
                     input_digest, output_digest, valid_slot_count,
                     quarantined_count, overlap_conflict_count, ood_rejected_count,
                     ranked_count, total_exposure_budget, conservation_verified,
-                    snapshot_path, result_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    snapshot_path, result_json,
+                    board_id, calibration_pin_digest,
+                    calibration_candidate_version, calibration_baseline_version
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     effective_run_id,
@@ -166,6 +187,10 @@ class WorkshopRankAuditService:
                     1 if budget_report.conservation_verified else 0,
                     str(snapshot_file),
                     result_json,
+                    board_id,
+                    pin_digest,
+                    candidate_version,
+                    baseline_version,
                 ),
             )
             conn.commit()
@@ -188,6 +213,10 @@ class WorkshopRankAuditService:
             conservation_verified=budget_report.conservation_verified,
             snapshot_path=str(snapshot_file),
             payload_snapshot=snapshot_document,
+            board_id=board_id,
+            calibration_pin_digest=pin_digest,
+            calibration_candidate_version=candidate_version,
+            calibration_baseline_version=baseline_version,
         )
 
     def list_runs(
@@ -209,7 +238,8 @@ class WorkshopRankAuditService:
         query = (
             "SELECT run_id, created_at, district_zone, policy_version, "
             "coldstart_rule_version, propensity_param_version, output_digest, "
-            "ranked_count, conservation_verified, snapshot_path "
+            "ranked_count, conservation_verified, snapshot_path, "
+            "board_id, calibration_pin_digest "
             f"FROM workshop_rank_runs {where_sql} ORDER BY created_at DESC LIMIT ?"
         )
         with self._connect() as conn:
@@ -226,6 +256,8 @@ class WorkshopRankAuditService:
                 ranked_count=int(row["ranked_count"]),
                 conservation_verified=bool(row["conservation_verified"]),
                 snapshot_path=str(row["snapshot_path"]),
+                board_id=str(row["board_id"]),
+                calibration_pin_digest=str(row["calibration_pin_digest"]),
             )
             for row in rows
         ]

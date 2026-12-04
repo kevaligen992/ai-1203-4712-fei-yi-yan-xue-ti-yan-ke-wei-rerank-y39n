@@ -24,6 +24,10 @@ class RankAuditEntry:
     conservation_verified: bool
     snapshot_path: str
     payload_snapshot: dict[str, Any]
+    board_id: str = ""
+    calibration_pin_digest: str = ""
+    calibration_candidate_version: str = ""
+    calibration_baseline_version: str = ""
 
     def to_summary_dict(self) -> dict[str, Any]:
         return {
@@ -34,6 +38,10 @@ class RankAuditEntry:
             "policy_hash": self.policy_hash,
             "coldstart_rule_version": self.coldstart_rule_version,
             "propensity_param_version": self.propensity_param_version,
+            "board_id": self.board_id,
+            "calibration_pin_digest": self.calibration_pin_digest,
+            "calibration_candidate_version": self.calibration_candidate_version,
+            "calibration_baseline_version": self.calibration_baseline_version,
             "input_digest": self.input_digest,
             "output_digest": self.output_digest,
             "valid_slot_count": self.valid_slot_count,
@@ -59,6 +67,8 @@ class AuditRecordSummary:
     ranked_count: int
     conservation_verified: bool
     snapshot_path: str
+    board_id: str = ""
+    calibration_pin_digest: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -68,6 +78,8 @@ class AuditRecordSummary:
             "policy_version": self.policy_version,
             "coldstart_rule_version": self.coldstart_rule_version,
             "propensity_param_version": self.propensity_param_version,
+            "board_id": self.board_id,
+            "calibration_pin_digest": self.calibration_pin_digest,
             "output_digest": self.output_digest,
             "ranked_count": self.ranked_count,
             "conservation_verified": self.conservation_verified,

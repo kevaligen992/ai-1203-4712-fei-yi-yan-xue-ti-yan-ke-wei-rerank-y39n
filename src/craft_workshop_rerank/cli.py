@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from typing import Sequence
 
-from .config_loader import load_coldstart_rules_file, load_runtime_config
+from .config_loader import build_calibration_gate, load_coldstart_rules_file, load_runtime_config
 from .http_api import build_http_server
 from .pipeline import CraftWorkshopRerankPipeline
 
@@ -22,10 +22,19 @@ def _build_pipeline(args: argparse.Namespace) -> CraftWorkshopRerankPipeline:
     rules_file = getattr(args, "rules_file", None)
     runtime_config = load_runtime_config(config_dir=args.config_dir, rules_file=rules_file)
     data_root = Path(args.data_dir)
+    calibration_gate = (
+        build_calibration_gate(
+            config=runtime_config,
+            state_path=data_root / "calibration_release_gate.json",
+        )
+        if runtime_config.calibration_gate is not None
+        else None
+    )
     return CraftWorkshopRerankPipeline(
         config=runtime_config,
         db_path=data_root / "workshop_rank_audit.sqlite3",
         snapshot_dir=data_root / "snapshots",
+        calibration_gate=calibration_gate,
     )
 
 
@@ -43,9 +52,67 @@ def _cmd_rerank(args: argparse.Namespace) -> int:
         top_k=args.top_k,
         total_exposure_budget=args.total_exposure,
         run_id=args.run_id,
+        board_id=args.board_id,
     )
     print(json.dumps(output.to_dict(), ensure_ascii=False, indent=2))
     return 0
+
+
+def _cmd_calibration(args: argparse.Namespace) -> int:
+    pipeline = _build_pipeline(args)
+    gate = pipeline.calibration_gate
+    if gate is None:
+        raise FileNotFoundError(
+            "calibration gate unavailable: calibration_gate.json missing under config directory"
+        )
+    action = args.gate_action
+    if action == "state":
+        print(json.dumps(gate.snapshot_state(), ensure_ascii=False, indent=2))
+        return 0
+    if action == "ingest":
+        payload = _load_json_input(args.input)
+        samples = payload.get("samples", payload)
+        if not isinstance(samples, list):
+            raise ValueError("calibration ingest input must contain a samples list")
+        report = gate.ingest_samples(samples)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
+    if action == "withdraw":
+        payload = _load_json_input(args.input)
+        sample_ids = payload.get("sample_ids", [])
+        report = gate.withdraw_samples([str(item) for item in sample_ids])
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
+    if action == "fit":
+        candidate = gate.fit_candidate(
+            candidate_version=args.candidate_version,
+            board_ids=[str(item) for item in args.board_ids.split(",") if item],
+        )
+        print(json.dumps(candidate.to_dict(), ensure_ascii=False, indent=2))
+        return 0
+    if action == "acceptance":
+        verdict = gate.evaluate_acceptance(
+            candidate_version=args.candidate_version,
+            board_id=args.board_id,
+        )
+        print(json.dumps(verdict.to_dict(), ensure_ascii=False, indent=2))
+        return 0
+    if action == "publish":
+        board_ids = [str(item) for item in args.board_ids.split(",") if item] if args.board_ids else None
+        decision = gate.publish_candidate(
+            candidate_version=args.candidate_version,
+            board_ids=board_ids,
+        )
+        print(json.dumps(decision.to_dict(), ensure_ascii=False, indent=2))
+        return 0 if decision.status_code != "RELEASE_BLOCKED" else 2
+    if action == "coverage":
+        candidate_version = args.candidate_version or (
+            gate.state.active_candidate_version or gate.state.active_version
+        )
+        decision = gate.resolve_coverage(candidate_version, args.board_id)
+        print(json.dumps(decision.to_dict(), ensure_ascii=False, indent=2))
+        return 0
+    raise ValueError(f"unknown calibration gate action: {action}")
 
 
 def _cmd_validate(args: argparse.Namespace) -> int:
@@ -118,6 +185,11 @@ def build_parser() -> argparse.ArgumentParser:
     rerank_parser.add_argument("--top-k", type=int, default=None, help="Override Top-K ranked slot count.")
     rerank_parser.add_argument("--total-exposure", type=int, default=None, help="Override total exposure budget slots.")
     rerank_parser.add_argument("--run-id", default=None, help="Optional explicit run identifier.")
+    rerank_parser.add_argument(
+        "--board-id",
+        default=None,
+        help="Board identifier to pin the calibration version for this publication run.",
+    )
     rerank_parser.set_defaults(handler=_cmd_rerank)
 
     validate_parser = subparsers.add_parser("validate", help="Validate slot pool and detect overlapping schedule versions.")
@@ -141,6 +213,26 @@ def build_parser() -> argparse.ArgumentParser:
     serve_parser.add_argument("--host", default="0.0.0.0", help="Bind host address.")
     serve_parser.add_argument("--port", type=int, default=8000, help="Bind port number.")
     serve_parser.set_defaults(handler=_cmd_serve)
+
+    calibration_parser = subparsers.add_parser(
+        "calibration",
+        help="Operate the click-rate calibration release gate (ingest/withdraw/fit/acceptance/publish/coverage/state).",
+    )
+    add_common_flags(calibration_parser)
+    calibration_parser.add_argument(
+        "gate_action",
+        choices=("ingest", "withdraw", "fit", "acceptance", "publish", "coverage", "state"),
+        help="Release gate lifecycle action.",
+    )
+    calibration_parser.add_argument("--input", default=None, help="JSON file for ingest/withdraw payloads.")
+    calibration_parser.add_argument("--candidate-version", default=None, help="New calibration candidate version id.")
+    calibration_parser.add_argument("--board-id", default=None, help="Board id for acceptance/coverage actions.")
+    calibration_parser.add_argument(
+        "--board-ids",
+        default=None,
+        help="Comma-separated board ids for fit/publish actions.",
+    )
+    calibration_parser.set_defaults(handler=_cmd_calibration)
 
     return parser
 
